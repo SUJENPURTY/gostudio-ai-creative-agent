@@ -78,7 +78,8 @@ export default function App() {
       <main>
         <header>
           <button className="icon menu" onClick={() => setSidebar(true)} aria-label="History">☰</button>
-          <div><strong>AI Creative Agent</strong><span>Describe it. The agent creates or edits image & video.</span></div>
+          <div className="head-title"><strong>AI Creative Agent</strong><span>Describe it. The agent creates or edits image & video.</span></div>
+          <button className="new-pill" onClick={newChat}>+ New</button>
         </header>
 
         <section className="thread">
@@ -99,8 +100,8 @@ export default function App() {
                   <figure key={i}>
                     {md.kind === 'video' ? <video src={md.url} controls playsInline /> : <img src={md.url} alt="Generated result" loading="lazy" />}
                     <figcaption>
-                      <a href={md.url} download target="_blank" rel="noreferrer">⬇ Download</a>
-                      {md.kind === 'image' && <button onClick={() => { setAttachment(md.url); setInput('Edit this: '); }}>✎ Edit this</button>}
+                      <a href={md.url} download target="_blank" rel="noreferrer">Download</a>
+                      {md.kind === 'image' && <button onClick={() => { setAttachment(md.url); setInput('Edit this: '); }}>Edit this</button>}
                     </figcaption>
                   </figure>
                 ))}
@@ -114,17 +115,17 @@ export default function App() {
         <footer>
           {attachment && <div className="preview"><img src={attachment} alt="" /><button onClick={() => setAttachment(null)}>✕ Remove photo</button></div>}
           <div className="modes">
-            {(['auto', 'image', 'video'] as Mode[]).map(m => <button key={m} className={mode === m ? 'on' : ''} onClick={() => setMode(m)}>{m === 'auto' ? '✦ Auto' : m === 'image' ? '🖼 Image' : '🎬 Video'}</button>)}
+            {(['auto', 'image', 'video'] as Mode[]).map(m => <button key={m} className={mode === m ? 'on' : ''} onClick={() => setMode(m)}>{m === 'auto' ? '✦ Auto' : m === 'image' ? 'Image' : 'Video'}</button>)}
           </div>
           <div className="composer">
             <button className="icon" onClick={() => fileRef.current?.click()} aria-label="Attach photo">＋</button>
             <input ref={fileRef} type="file" accept="image/*,video/*" hidden onChange={onFile} />
-            <textarea value={input} rows={1} placeholder="Describe an image or video, or how to edit your photo…"
+            <textarea value={input} rows={1} placeholder="Describe image or video…"
               onChange={e => setInput(e.target.value)}
               onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } }} />
             <button className="send" disabled={busy || (!input.trim() && !attachment)} onClick={() => send()}>↑</button>
           </div>
-          <small>Powered by fal Agent SDK · AI can make mistakes · Generation may cost fal credits in live mode</small>
+          <small className="foot-note">Powered by fal Agent SDK · Generation may cost fal credits</small>
         </footer>
       </main>
     </div>
