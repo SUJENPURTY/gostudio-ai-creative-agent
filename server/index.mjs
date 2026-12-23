@@ -101,12 +101,12 @@ async function runAgent(content, conversationId) {
   for (let i = 0; i < 5; i++) {
     const approval = (response.pending_inputs || []).find((p) => p.kind === 'approval');
     if (!approval) break;
-    response = await fal.agent.responses.answer(
-      response.id,
-      { input_request_id: approval.id, answer: { kind: 'approval', decision: 'approve' } },
-      { timeoutMs: 60000 },
-    );
     try {
+      response = await fal.agent.responses.answer(
+        response.id,
+        { input_request_id: approval.id, answer: { kind: 'approval', decision: 'approve' } },
+        { timeoutMs: 60000 },
+      );
       response = await fal.agent.responses.wait(response.id, { timeoutMs: 240000, pollIntervalMs: 3000 });
     } catch (err) {
       if (!/duplicate Agent output item/.test(err?.message || '')) throw err;
