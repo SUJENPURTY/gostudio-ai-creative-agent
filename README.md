@@ -14,6 +14,18 @@ npm run dev            # frontend :5173, API :8787
 
 Production: `npm run build && npm start` (Express serves the built frontend + API on `PORT`, default 8787 — deployable as one service on Render/Railway/Fly).
 
+**Vercel:** `vercel.json` + `api/index.mjs` are included — import the repo, set
+`FAL_KEY` (AGENT preset) in Project → Settings → Environment Variables, deploy.
+The Express app is exported without listening when `VERCEL` is set; `/api/*`
+rewrites to the serverless function (maxDuration 300s for agent generations).
+
+**Live-verified 2026-12-23:** real `agent.run()` generation end-to-end through
+`POST /api/chat` (image returned, status completed). Two alpha quirks handled
+in `server/index.mjs`: cost-approval input requests are auto-approved (the user
+already pressed generate), and a completed generation returns operation +
+artifact with the same id, which trips the SDK validator — the server recovers
+by reading the raw response snapshot.
+
 **No key?** The app still runs in clearly-labelled **Demo mode**: the server returns
 placeholder media and the UI badges it "DEMO placeholder", so the full flow is
 testable without spending fal credits. Live mode is detected via `GET /api/health`

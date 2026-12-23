@@ -50,6 +50,78 @@ function demoResult(prompt, mode, hasImage) {
   };
 }
 
+// fal Agent alpha quirk (verified live 2026-12-23): a completed generation
+// returns the operation and its artifact with the SAME id, and the SDK's
+// validator then throws "Invalid or duplicate Agent output item identity"
+// even though the generation succeeded. Recover by reading the raw response
+// snapshot directly and deriving the same view the SDK would have returned.
+function rawView(r) {
+  const pending = new Set(r.fal?.pending_input_ids || []);
+  return {
+    id: r.id,
+    status: r.status,
+    output_text: (r.output || [])
+      .filter((i) => i.type === 'message')
+      .flatMap((i) => i.content || [])
+      .filter((p) => p.type === 'output_text')
+      .map((p) => p.text)
+      .join(''),
+    artifacts: (r.output || []).filter((i) => i.type === 'fal.artifact'),
+    pending_inputs: (r.output || []).filter((i) => pending.has(i.id)),
+    error: r.error || null,
+    fal: r.fal,
+  };
+}
+
+async function rawRetrieve(id) {
+  const res = await fetch(`https://fal.ai/api/agent-v2/sdk/responses/${encodeURIComponent(id)}`, {
+    headers: { Authorization: `Key ${falKey}`, Accept: 'application/json' },
+  });
+  if (!res.ok) throw new Error(`fal Agent retrieve failed (${res.status})`);
+  return rawView(await res.json());
+}
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// Run the agent to a stopped state. Cost approvals are auto-approved: the
+// user already pressed generate, so asking again in a second UI adds nothing
+// for this prototype (a confirm-before-spend toggle is a V2 item).
+// Clarification questions are returned to the UI as pendingInputs.
+async function runAgent(content, conversationId) {
+  let response;
+  try {
+    response = await fal.agent.run(
+      { input: [{ role: 'user', content }], ...(conversationId ? { conversation: conversationId } : {}) },
+      { timeoutMs: 240000, pollIntervalMs: 3000 },
+    );
+  } catch (err) {
+    if (!/duplicate Agent output item/.test(err?.message || '') || !err?.responseId) throw err;
+    response = await rawRetrieve(err.responseId);
+  }
+  for (let i = 0; i < 5; i++) {
+    const approval = (response.pending_inputs || []).find((p) => p.kind === 'approval');
+    if (!approval) break;
+    response = await fal.agent.responses.answer(
+      response.id,
+      { input_request_id: approval.id, answer: { kind: 'approval', decision: 'approve' } },
+      { timeoutMs: 60000 },
+    );
+    try {
+      response = await fal.agent.responses.wait(response.id, { timeoutMs: 240000, pollIntervalMs: 3000 });
+    } catch (err) {
+      if (!/duplicate Agent output item/.test(err?.message || '')) throw err;
+      // Poll the raw snapshot until it stops (see rawView note above).
+      for (let j = 0; j < 80; j++) {
+        response = await rawRetrieve(response.id);
+        if (['completed', 'incomplete', 'failed', 'cancelled'].includes(response.status)
+          || response.fal?.phase === 'waiting_for_input') break;
+        await sleep(3000);
+      }
+    }
+  }
+  return response;
+}
+
 app.get('/api/health', (_req, res) => res.json({ ok: true, live: Boolean(fal) }));
 
 app.post('/api/chat', async (req, res) => {
@@ -64,11 +136,7 @@ app.post('/api/chat', async (req, res) => {
       const uploadedUrl = await fal.storage.upload(dataUrlToBlob(imageDataUrl));
       content.push({ type: 'input_image', image_url: uploadedUrl });
     }
-    // agent.run() submits the task and polls until it stops / needs input.
-    const response = await fal.agent.run({
-      input: [{ role: 'user', content }],
-      ...(conversationId ? { conversation: conversationId } : {}),
-    });
+    const response = await runAgent(content, conversationId);
     res.json({
       demo: false,
       text: response.output_text || 'Done — here is your result.',
@@ -84,9 +152,15 @@ app.post('/api/chat', async (req, res) => {
   }
 });
 
-// Serve the built frontend in production.
+// Serve the built frontend in production (single-service hosts). On Vercel
+// the static build is served by the platform and /api is routed to
+// api/index.mjs, which imports this app without listening.
 const dist = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'dist');
 app.use(express.static(dist));
 app.use((_req, res) => res.sendFile(path.join(dist, 'index.html')));
 
-app.listen(PORT, () => console.log(`GoStudio agent server on http://localhost:${PORT} (${fal ? 'LIVE fal mode' : 'DEMO mode — no FAL_KEY'})`));
+export default app;
+
+if (!process.env.VERCEL) {
+  app.listen(PORT, () => console.log(`GoStudio agent server on http://localhost:${PORT} (${fal ? 'LIVE fal mode' : 'DEMO mode — no FAL_KEY'})`));
+}
