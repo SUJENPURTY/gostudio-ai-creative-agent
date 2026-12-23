@@ -14,6 +14,36 @@ The live deployment runs in real fal generation mode (server-side key configured
 
 *Sample output generated live by the deployed app from the prompt above.*
 
+## Samples
+
+Every sample below was generated live through the deployed app's own API (`POST /api/chat`) on 24 Dec 2026 — one per capability, no mock media.
+
+### 🖼️ Image mode
+
+Prompt: *"A cute robot drinking chai in Ranchi, cartoon style"*
+
+![Image mode sample — robot drinking chai in Ranchi](https://v3b.fal.media/files/b/0ab79c47/KT4bmWOcpr19GRThatKiT_1db2ddb6eb7a468dae54dc2d82b45d83.png)
+
+### ✨ Auto mode
+
+Prompt: *"Create a warm Diwali greeting poster for a small chai shop, diyas and marigolds, no text"* — the agent chose an image and left calm space at the top for a greeting.
+
+![Auto mode sample — Diwali diyas and chai poster](https://v3b.fal.media/files/b/0ab79c75/UNZMwyq8tb2p_uVZSFanb_111e4f9677594a19b936f7a048af900c.png)
+
+### 📸 Photo edit
+
+The robot image above was attached as a photo with the instruction: *"Give the robot cool sunglasses and add warm festive string lights in the background, keep everything else the same."*
+
+![Photo edit sample — robot with sunglasses and festive lights](https://v3b.fal.media/files/b/0ab79c78/N3-b_bixiH9fp6N8vYvZ0_f9a1cab5e61645fba39ef869f92c7c58.png)
+
+### 🎬 Video mode
+
+Prompt: *"A cute round robot waving hello at a chai stall, short 3 second loop, cartoon style"* — the agent first created a still, then animated it as a clean loop (click the poster to watch):
+
+[![Video mode sample — robot waving at a chai stall (click to watch)](https://v3b.fal.media/files/b/0ab79c89/zLY06CHrPx5H9FW3pmo7H_ba4aec433d0b44c2848d35b2de4790ef.png)](https://v3b.fal.media/files/b/0ab79c8b/ygWfHrMf960w9uRBFYlPm_minimax-h3.mp4)
+
+▶️ **Watch the video:** https://v3b.fal.media/files/b/0ab79c8b/ygWfHrMf960w9uRBFYlPm_minimax-h3.mp4
+
 ## Features
 
 - **Chat-first creation** — prompt box with Enter to send, suggestion chips for a cold start, and a typing indicator while the agent works.
